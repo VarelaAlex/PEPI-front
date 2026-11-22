@@ -4,7 +4,7 @@ import {Card, Col, Divider, Flex, Row} from "antd";
 import {useEffect, useRef, useState} from "react";
 import {useNavigate, useParams} from "react-router-dom";
 import {usePlayAudio} from "../../hooks/usePlayAudio";
-import {buildSceneId, finishSubsceneTracking, setupSceneTracking} from "../../tracker";
+import {finishSubsceneTracking, setupExerciseSceneTracking} from "../../tracker";
 import {useSession} from "../SessionComponent";
 import DraggablePhase1 from "./DraggablePhase1Component";
 import DroppablePhase1 from "./DroppablePhase1Component";
@@ -58,8 +58,15 @@ let DnDPhase1 = () => {
     let playAudio = usePlayAudio();
 
     useEffect(() => {
-        const sceneId = buildSceneId(trainingMode, exercise, "phase1");
-        setupSceneTracking(sceneId, INITIAL_EXTENDED_NODES.map((n) => n.id));
+        let cancelled = false;
+        setupExerciseSceneTracking(
+            trainingMode,
+            exercise,
+            "phase1",
+            INITIAL_EXTENDED_NODES.map((n) => n.id),
+            setExercise,
+            () => cancelled
+        ).catch(error => console.error("[tracker] error initializing exercise scene:", error));
 
         // Function to scroll the page
         const hideHeader = () => {
@@ -71,7 +78,10 @@ let DnDPhase1 = () => {
 
         // Scroll on component mount
         hideHeader();
-        return () => { finishSubsceneTracking(); };
+        return () => {
+            cancelled = true;
+            finishSubsceneTracking();
+        };
     }, []);
 
     let startTime = useRef(Date.now());

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSession } from "../SessionComponent";
 import { nexusX, nodes, pathBottom, pathBottom2, pathTop, stopX, viewBoxWidth, X, Y } from "./NetworkProps";
-import { buildSceneId, finishSubsceneTracking, setupSceneTracking } from "../../tracker";
+import { finishSubsceneTracking, isTrackingEnabled, setupExerciseSceneTracking } from "../../tracker";
 import { useExerciseProgressUpdater } from "../../hooks/useExerciseProgressUpdater";
 import { getNextExercise } from "../../services/getNextExercise";
 import { TRAINING_MODES } from "../../Globals";
@@ -34,16 +34,26 @@ let TypePhase2 = () => {
 	let { visible, changeEmotionSequence } = useAvatar();
 
 	useEffect(() => {
-		const sceneId = buildSceneId(trainingMode, exercise, "phase2");
-		setupSceneTracking(sceneId, INITIAL_EXTENDED_NODES.map((n) => n.id));
-		return () => { finishSubsceneTracking(); };
+		let cancelled = false;
+		setupExerciseSceneTracking(
+			trainingMode,
+			exercise,
+			"phase2",
+			INITIAL_EXTENDED_NODES.map((n) => n.id),
+			setExercise,
+			() => cancelled
+		).catch(error => console.error("[tracker] error initializing exercise scene:", error));
+		return () => {
+			cancelled = true;
+			finishSubsceneTracking();
+		};
 	}, []);
 
 	useEffect(() => {
-		if (feedback?.phase2?.elapsedTime) {
+		if (feedback?.phase2?.elapsedTime && (!isTrackingEnabled || exercise?.attempt)) {
 			saveFeedback(feedback);
 		}
-	}, [feedback]);
+	}, [feedback, exercise?.attempt]);
 
 	useEffect(() => {
 		// Reproducir las tres frases solo si no hemos llegado a 3 accesos
@@ -73,13 +83,18 @@ let TypePhase2 = () => {
 
 	let saveFeedback = async (feedback) => {
 		try {
-			await fetch(`${process.env.REACT_APP_EXERCISES_SERVICE_URL}/statistics`, {
+			const response = await fetch(`${process.env.REACT_APP_EXERCISES_SERVICE_URL}/statistics`, {
 				method: "POST", headers: {
 					"Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("accessToken")}`
-				}, body: JSON.stringify({ feedback })
+				}, body: JSON.stringify({ feedback: { ...feedback, attempt: exercise?.attempt } })
 			});
+			if (!response.ok) {
+				const result = await response.json();
+				throw new Error(result?.error?.message || `Failed to save feedback (${response.status})`);
+			}
 		}
-		catch (e) {
+		catch (error) {
+			console.error("Error saving feedback:", error);
 		}
 	};
 

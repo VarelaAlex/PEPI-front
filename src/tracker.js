@@ -35,6 +35,7 @@ const ENABLED = !(
     import.meta.env &&
     import.meta.env.VITE_TRACKING === "off"
 );
+export const isTrackingEnabled = ENABLED;
 
 let tracker = null;
 let activeScene = null;
@@ -81,7 +82,7 @@ function installLazyHtml2Canvas() {
 let queue = Promise.resolve();
 const enqueue = (task) => {
     const run = queue.then(task);
-    queue = run.catch(() => {});
+    queue = run.catch(() => { });
     return run;
 };
 
@@ -101,19 +102,66 @@ function clearSessionIds() {
  * porque el timestamp cambia en cada llamada.
  */
 export function buildSceneId(trainingMode, exercise, phase) {
-    const ts = new Date(localTimestamp()).toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
     const safe = (s) => String(s ?? "").replace(/[^\w-]+/g, "_");
-    return `${ts}_${safe(trainingMode)}_${safe(exercise.title)}_${safe(exercise.representation)}_${safe(exercise.networkType)}.${phase}`;
+    const attempt = exercise?.attempt ?? 1;
+
+    const base = [
+        safe(trainingMode),
+        safe(exercise?.title),
+        safe(exercise?.representation),
+        safe(exercise?.networkType),
+    ].join("_");
+
+    const phasePart = phase !== undefined && phase !== null && String(phase) !== ""
+        ? `.${safe(phase)}`
+        : "";
+
+    return `${base}${phasePart}_${attempt}`;
+}
+
+export async function setupExerciseSceneTracking(trainingMode, exercise, phase, elements, setExercise, isCancelled) {
+    let trackedExercise = exercise;
+
+    if (ENABLED && (!Number.isSafeInteger(trackedExercise?.attempt) || trackedExercise.attempt < 1)) {
+        const response = await fetch(`${process.env.REACT_APP_EXERCISES_SERVICE_URL}/statistics/attempt`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${localStorage.getItem("accessToken")}`
+            },
+            body: JSON.stringify({
+                title: exercise?.title,
+                representation: exercise?.representation,
+                networkType: exercise?.networkType,
+                trainingMode
+            })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result?.error?.message || `Failed to get exercise attempt (${response.status})`);
+        }
+        if (!Number.isSafeInteger(result.attempt) || result.attempt < 1) {
+            throw new Error("Exercises service returned an invalid attempt");
+        }
+
+        if (isCancelled()) return;
+        trackedExercise = { ...exercise, attempt: result.attempt };
+        setExercise(trackedExercise);
+    }
+
+    if (isCancelled()) return;
+    await setupSceneTracking(buildSceneId(trainingMode, trackedExercise, phase), elements);
 }
 
 /**
  * Id de escena para actividades que no son un ejercicio (pretraining, etc.).
- * Ej.: buildActivitySceneId("phrases", "1-3") -> "20261106142500_phrases.1-3"
  */
 export function buildActivitySceneId(name, phase) {
     const ts = new Date(localTimestamp()).toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
     const safe = (s) => String(s ?? "").replace(/[^\w-]+/g, "_");
-    return `${ts}_${safe(name)}.${safe(phase)}`;
+    const opt = (sep, v) => ((v ?? "") === "" ? "" : sep + safe(v));
+
+    return `${ts}_${safe(name)}${opt(".", phase)}`;
 }
 
 /** Coordenadas de página (no de viewport): el tracker usa pageX/pageY. */

@@ -6,7 +6,7 @@ import {useNavigate, useParams} from "react-router-dom";
 import {useSession} from "../SessionComponent";
 import {nexusX, nodes, pathBottom, pathBottom2, pathTop, stopX, viewBoxWidth, X, Y} from "./NetworkProps";
 import "../assets/styles/font.css";
-import {buildSceneId, finishSubsceneTracking, setupSceneTracking} from "../../tracker";
+import {finishSubsceneTracking, setupExerciseSceneTracking} from "../../tracker";
 import GifComponent from "../GifComponent";
 import {NEUTRAL, NEUTRAL_SPEAKING} from "../Avatar";
 import {useAvatar} from "../AvatarContext";
@@ -28,9 +28,19 @@ let TypePhase1 = () => {
     let {changeEmotionSequence} = useAvatar();
 
     useEffect(() => {
-        const sceneId = buildSceneId(trainingMode, exercise, "phase1");
-        setupSceneTracking(sceneId, INITIAL_EXTENDED_NODES.map((n) => n.id));
-        return () => { finishSubsceneTracking(); };
+        let cancelled = false;
+        setupExerciseSceneTracking(
+            trainingMode,
+            exercise,
+            "phase1",
+            INITIAL_EXTENDED_NODES.map((n) => n.id),
+            setExercise,
+            () => cancelled
+        ).catch(error => console.error("[tracker] error initializing exercise scene:", error));
+        return () => {
+            cancelled = true;
+            finishSubsceneTracking();
+        };
     }, []);
 
     useEffect(() => {

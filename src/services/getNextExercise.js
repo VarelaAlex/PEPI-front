@@ -1,7 +1,7 @@
-export const getNextExercise = async (index) => {
+export const getNextExercise = async (index, lang = "es") => {
     try {
         const response = await fetch(
-            `${process.env.REACT_APP_EXERCISES_SERVICE_URL}/exercises/next/${index}`,
+            `${process.env.REACT_APP_EXERCISES_SERVICE_URL}/exercises/next/${index}?lang=${encodeURIComponent(lang)}`,
             {
                 method: 'GET',
                 headers: {

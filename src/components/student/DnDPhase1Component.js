@@ -497,12 +497,6 @@ let DnDPhase1 = () => {
             <HomeOutlined style={{ fontSize: "45px", cursor: "pointer", paddingLeft: "20px" }} onClick={async () => {
                     clearTimeout(timer);
                     await finishSubsceneTracking();
-                    setExercise(undefined);
-                    setExtendedNodes(undefined);
-                    setDroppableNodes(undefined);
-                    startTime.current = undefined;
-                    setCurrent(undefined);
-                    setFeedback(undefined);
                     navigate(`/students/exercises/${trainingMode}`);
                 }}/>
             </div>

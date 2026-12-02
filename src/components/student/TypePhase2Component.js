@@ -8,7 +8,8 @@ import { nexusX, nodes, pathBottom, pathBottom2, pathTop, stopX, viewBoxWidth, X
 import { finishSubsceneTracking, isTrackingEnabled, setupExerciseSceneTracking } from "../../tracker";
 import { useExerciseProgressUpdater } from "../../hooks/useExerciseProgressUpdater";
 import { getNextExercise } from "../../services/getNextExercise";
-import { TRAINING_MODES } from "../../Globals";
+import { REPRESENTATION, TRAINING_MODES } from "../../Globals";
+import {normalizeSpaces} from "../../services/normalize";
 import GifComponent from "../GifComponent";
 import { NEUTRAL, NEUTRAL_SPEAKING } from "../Avatar";
 import { useAvatar } from "../AvatarContext";
@@ -120,6 +121,7 @@ let TypePhase2 = () => {
 	const { counter, setCounter, decrease } = useCounter(extendedNodes.length);
 
 	let [id, setId] = useState(INITIAL_ID);
+	let [inputValues, setInputValues] = useState({});
 	let [current, setCurrent] = useState(INITIAL_ELEMENT);
 	let [timer, setTimer] = useState(undefined);
 	let [showGif, setShowGif] = useState(false);
@@ -128,20 +130,28 @@ let TypePhase2 = () => {
 		return word.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 	};
 
-	let check = () => {
+	let handleInputChange = (event) => {
+		const value = normalizeSpaces(event.target.value);
+		setInputValues((values) => ({...values, [id]: value}));
+		check(value);
+	};
+
+	let check = (inputValue) => {
 
 		let i = document.querySelector(`input[id="${id}"]`);
 
 		extendedNodes.forEach((element) => {
 			if (element?.id === i?.id) {
-				let text = t(element.text);
-				if (text.length === i.value.length) {
-					if (normalize(text.toLowerCase()) === normalize(i.value.toLowerCase())) {
+				let text = normalizeSpaces(t(element.text));
+				let answer = normalizeSpaces(inputValue ?? i.value);
+				if (text.length === answer.length) {
+					if (normalize(text.toLowerCase()) === normalize(answer.toLowerCase())) {
 						decrease();
 						playAudio("correct");
 						element.failure = false;
 						i.readOnly = true;
 						element.ok = true;
+						setInputValues((values) => ({...values, [id]: ""}));
 						setCurrent(current + 1);
 
 						if (i.id === "6-3") {
@@ -160,10 +170,12 @@ let TypePhase2 = () => {
 								await finishSubsceneTracking();
 								if (trainingMode.toUpperCase() === TRAINING_MODES.RULED) {
 									updateExerciseProgress(exercise.index).then(() => {
-										getNextExercise(exercise.index).then((nextExercise) => {
+										getNextExercise(exercise.index, exercise.language).then((nextExercise) => {
 											if (nextExercise) {
 												setExercise(nextExercise);
-												navigate(`/exerciseDnD/phase1/ruled`);
+												navigate(nextExercise.representation === REPRESENTATION.SYMBOLIC
+													? `/exerciseType/phase1/ruled`
+													: `/exerciseDnD/phase1/ruled`);
 											} else {
 												// Fin de la secuencia guiada
 												navigate(`/students/exercises/${trainingMode}`);
@@ -305,13 +317,6 @@ let TypePhase2 = () => {
 				<HomeOutlined style={{ fontSize: "45px", cursor: "pointer", paddingLeft: "20px" }} onClick={async () => {
 					clearTimeout(timer);
 					await finishSubsceneTracking();
-					setExercise(undefined);
-					setExtendedNodes(undefined);
-					setId(undefined);
-					startTime.current = undefined;
-					setCurrent(undefined);
-					setFeedback(undefined);
-					clearTimeout(timer);
 					navigate(`/students/exercises/${trainingMode}`);
 				}} />
 			</div>
@@ -442,8 +447,8 @@ let TypePhase2 = () => {
 												autoComplete="off"
 												id={extendedNodes[0].id}
 												style={{ textTransform: "uppercase", textAlign: "center", fontSize: "1.1vmax", fontFamily: "Massallera" }}
-												onChange={() => check()}
-												value={extendedNodes[0].ok ? extendedNodes[0].text : undefined}
+												onChange={handleInputChange}
+												value={extendedNodes[0].ok ? extendedNodes[0].text : inputValues[extendedNodes[0].id] ?? ""}
 												status={extendedNodes[0].failure ? "error" : ""}
 											/>
 										</foreignObject>
@@ -527,10 +532,10 @@ let TypePhase2 = () => {
 															fontFamily: "Massallera"
 														}}
 														height={"40px"}
-														onChange={() => check()}
+														onChange={handleInputChange}
 														value={element.ok ? (
 															element.shape ? element.text : t(element.text)
-														) : undefined}
+														) : inputValues[element.id] ?? ""}
 														status={element.failure ? "error" : ""}
 													/>
 												</foreignObject>
@@ -618,10 +623,10 @@ let TypePhase2 = () => {
 															fontFamily: "Massallera"
 														}}
 														height={"10vmax"}
-														onChange={() => check()}
+														onChange={handleInputChange}
 														value={element.ok ? (
 															element.shape ? element.text : t(element.text)
-														) : undefined}
+														) : inputValues[element.id] ?? ""}
 														status={element.failure ? "error" : ""}
 													/>
 												</foreignObject>

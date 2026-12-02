@@ -110,10 +110,10 @@ const DroppablePhase2 = ({ id, type, ok, nexus, stop, bigStop, shape, src, text 
                 }
                 {!shape && !ok && <rect
                     ref={setNodeRef}
-                    x={stop||bigStop?"1vmax":"3vmax"}
-                    y={stop||bigStop?"4vmax":"2.8vmax"}
-                    width="1.5vmax"
-                    height="1.5vmax"
+                    x={stop || bigStop ? "0.5vmax" : "1.8vmax"}
+                    y={stop || bigStop ? "3vmax" : "2.7vmax"}
+                    width={stop || bigStop ? "3vmax" : "4vmax"}
+                    height="3vmax"
                     fill={style}
                     strokeWidth="3"
                 />}

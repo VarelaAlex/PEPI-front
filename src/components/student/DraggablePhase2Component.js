@@ -57,6 +57,14 @@ const DraggablePhase2 = ({ id, type, ok, shape, src, stop, bigStop, nexus, text,
 
     return (
         <g id={id} style={ok ? { visibility: "hidden" } : transform && { visibility: "hidden" }} ref={setNodeRef} {...listeners} {...attributes}>
+            {!src && !shape && <rect
+                x={Number(textProps.x) - 30}
+                y={Number(textProps.y) - 24}
+                width="60"
+                height="48"
+                fill="transparent"
+                pointerEvents="all"
+            />}
             {shape === "rect" &&
                 <rect x={x - 50}
                     y={y - 25}

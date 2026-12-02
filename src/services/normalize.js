@@ -1,3 +1,5 @@
+export const normalizeSpaces = (text) => text.replace(/\s+/g, " ");
+
 export const normalizeKey = (text) =>
     text
         .normalize("NFD")                  // separa acentos

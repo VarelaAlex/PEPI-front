@@ -478,7 +478,7 @@ let DnDPhase2 = () => {
                 await finishSubsceneTracking();
                 if (trainingMode.toUpperCase() === TRAINING_MODES.RULED) {
                     updateExerciseProgress(exercise.index).then(() => {
-                        getNextExercise(exercise.index).then((nextExercise) => {
+                        getNextExercise(exercise.index, exercise.language).then((nextExercise) => {
                             if (nextExercise) {
                                 setExercise(nextExercise);
                                 REPRESENTATION.SYMBOLIC !== nextExercise.representation ? navigate(`/exerciseDnD/phase1/ruled`) : navigate(`/exerciseType/phase1/ruled`);
@@ -567,6 +567,15 @@ let DnDPhase2 = () => {
 
     let getDragElement = () => {
         if (!element?.data.current) return null;
+
+        if (!element.data.current.src) {
+            return (<g>
+                <rect x="0" y="0" width="120" height="70" fill="transparent" />
+                <text x="60" y="45" fill="black" textAnchor="middle" fontFamily="Massallera" fontSize="24">
+                    {element.data.current.text}
+                </text>
+            </g>);
+        }
 
         if (element.data.current.nexus) {
             return (<g>
@@ -658,12 +667,6 @@ let DnDPhase2 = () => {
             <HomeOutlined style={{ fontSize: "45px", cursor: "pointer", paddingLeft: "20px" }} onClick={async () => {
                 clearTimeout(timer);
                 await finishSubsceneTracking();
-                setExercise(undefined);
-                setExtendedNodes(undefined);
-                setDroppableNodes(undefined);
-                startTime.current = undefined;
-                setCurrent(undefined);
-                setFeedback(undefined);
                 navigate(`/students/exercises/${trainingMode}`);
             }} />
         </div>
@@ -726,7 +729,7 @@ let DnDPhase2 = () => {
                         />)}
                     </svg>
                     <DragOverlay>
-                        {element?.id ? <svg viewBox={element?.data.current.shape ? `-2 -2 125 125` : null}>
+                        {element?.id ? <svg viewBox={element?.data.current.shape ? `-2 -2 125 125` : !element?.data.current.src ? "0 0 120 70" : null}>
                             {getDragElement()}
                         </svg> : null}
                     </DragOverlay>

@@ -14,6 +14,7 @@ import {usePlayAudio} from "../../hooks/usePlayAudio";
 import CounterBadge from "./CounterBadgeComponent";
 import useCounter from "../../hooks/useCounter";
 import {useVisualViewportHeight} from "../../hooks/useVisualViewportHeight";
+import {normalizeSpaces} from "../../services/normalize";
 
 let TypePhase1 = () => {
 
@@ -124,19 +125,27 @@ let TypePhase1 = () => {
     };
 
     let [id, setId] = useState(INITIAL_ID);
+    let [inputValues, setInputValues] = useState({});
     let [current, setCurrent] = useState(INITIAL_ELEMENT);
     let [timer, setTimer] = useState(undefined);
     let [showGif, setShowGif] = useState(false);
 
-    let check = () => {
+    let handleInputChange = (event) => {
+        const value = normalizeSpaces(event.target.value);
+        setInputValues((values) => ({...values, [id]: value}));
+        check(value);
+    };
+
+    let check = (inputValue) => {
 
         let i = document.querySelector(`input[id="${id}"]`);
 
         extendedNodes.forEach((element) => {
             if (element?.id === i?.id) {
-                let text = t(element.text);
-                if (text.length === i.value.length) {
-                    if (normalize(text.toLowerCase()) === normalize(i.value.toLowerCase())) {
+                let text = normalizeSpaces(t(element.text));
+                let answer = normalizeSpaces(inputValue ?? i.value);
+                if (text.length === answer.length) {
+                    if (normalize(text.toLowerCase()) === normalize(answer.toLowerCase())) {
                         decrease();
                         playAudio("correct");
                         element.failure = false;
@@ -150,6 +159,7 @@ let TypePhase1 = () => {
                             }, 500);
                         }
                         element.ok = true;
+                        setInputValues((values) => ({...values, [id]: ""}));
                         i.readOnly = true;
                         setCurrent(current + 1);
 
@@ -267,13 +277,6 @@ let TypePhase1 = () => {
                 <HomeOutlined style={{fontSize: "45px", cursor: "pointer", paddingLeft: "20px"}} onClick={async () => {
                     clearTimeout(timer);
                     await finishSubsceneTracking();
-                    setExercise(undefined);
-                    setExtendedNodes(undefined);
-                    setId(undefined);
-                    startTime.current = undefined;
-                    setCurrent(undefined);
-                    setFeedback(undefined);
-                    clearTimeout(timer);
                     navigate(`/students/exercises/${trainingMode}`);
                 }}/>
             </div>
@@ -425,10 +428,10 @@ let TypePhase1 = () => {
                                                         textAlign: "center",
                                                         fontFamily: "Massallera"
                                                     }}
-                                                    onChange={() => check()}
+                                                    onChange={handleInputChange}
                                                     autoFocus={true}
                                                     autoComplete="off"
-                                                    value={extendedNodes[0].ok ? extendedNodes[0].text : undefined}
+                                                    value={extendedNodes[0].ok ? extendedNodes[0].text : inputValues[extendedNodes[0].id] ?? ""}
                                                     status={element.failure ? "error" : ""}
                                                 />
                                             </foreignObject>) : (<rect
@@ -490,10 +493,10 @@ let TypePhase1 = () => {
                                                         textAlign: "center",
                                                         fontFamily: "Massallera"
                                                     }}
-                                                    onChange={() => check()}
+                                                    onChange={handleInputChange}
                                                     autoFocus={true}
                                                     autoComplete="off"
-                                                    value={element.ok ? element.text : undefined}
+                                                    value={element.ok ? element.text : inputValues[element.id] ?? ""}
                                                     status={element.failure ? "error" : ""}
                                                 />
 
@@ -546,10 +549,10 @@ let TypePhase1 = () => {
                                                     textAlign: "center",
                                                     fontFamily: "Massallera"
                                                 }}
-                                                onChange={() => check()}
+                                                onChange={handleInputChange}
                                                 autoFocus={true}
                                                 autoComplete="off"
-                                                value={element.ok ? t(element.text) : undefined}
+                                                value={element.ok ? t(element.text) : inputValues[element.id] ?? ""}
                                                 status={element.failure ? "error" : ""}
                                             />
                                         </foreignObject>) : (<rect
@@ -603,10 +606,10 @@ let TypePhase1 = () => {
                                                     textAlign: "center",
                                                     fontFamily: "Massallera"
                                                 }}
-                                                onChange={() => check()}
+                                                onChange={handleInputChange}
                                                 autoFocus={true}
                                                 autoComplete="off"
-                                                value={element.ok ? t(element.text) : undefined}
+                                                value={element.ok ? t(element.text) : inputValues[element.id] ?? ""}
                                                 status={element.failure ? "error" : ""}
                                             />
                                         </foreignObject>) : (<rect
@@ -659,10 +662,10 @@ let TypePhase1 = () => {
                                                     textAlign: "center",
                                                     fontFamily: "Massallera"
                                                 }}
-                                                onChange={() => check()}
+                                                onChange={handleInputChange}
                                                 autoFocus={true}
                                                 autoComplete="off"
-                                                value={element.ok ? t(element.text) : undefined}
+                                                value={element.ok ? t(element.text) : inputValues[element.id] ?? ""}
                                                 status={element.failure ? "error" : ""}
                                             />
                                         </foreignObject>) : (<rect

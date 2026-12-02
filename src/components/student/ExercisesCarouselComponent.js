@@ -110,6 +110,11 @@ let ExercisesCarousel = () => {
 	}, []);
 
     useEffect(() => {
+        setExercise(undefined);
+        setFeedback({});
+    }, [setExercise, setFeedback]);
+
+    useEffect(() => {
         getExercises();
     }, [getExercises, category, representation]);
 

@@ -445,6 +445,9 @@ let TypePhase2 = () => {
 											<Input
 												autoFocus={true}
 												autoComplete="off"
+												autoCorrect="off"
+												spellCheck={false}
+												autoCapitalize="off"
 												id={extendedNodes[0].id}
 												style={{ textTransform: "uppercase", textAlign: "center", fontSize: "1.1vmax", fontFamily: "Massallera" }}
 												onChange={handleInputChange}
@@ -524,6 +527,9 @@ let TypePhase2 = () => {
 													<Input
 														autoFocus={true}
 														autoComplete="off"
+														autoCorrect="off"
+														spellCheck={false}
+														autoCapitalize="off"
 														id={element.id}
 														style={{
 															textTransform: (element.shape === "rect" || element.shape === "ellipse") ? "uppercase" : "lowercase",
@@ -615,6 +621,9 @@ let TypePhase2 = () => {
 													<Input
 														autoFocus={true}
 														autoComplete="off"
+														autoCorrect="off"
+														spellCheck={false}
+														autoCapitalize="off"
 														id={element.id}
 														style={{
 															textTransform: (element.shape === "rect" || element.shape === "ellipse") ? "uppercase" : "lowercase",

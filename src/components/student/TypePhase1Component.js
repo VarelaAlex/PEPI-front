@@ -431,6 +431,9 @@ let TypePhase1 = () => {
                                                     onChange={handleInputChange}
                                                     autoFocus={true}
                                                     autoComplete="off"
+                                                    autoCorrect="off"
+                                                    spellCheck={false}
+                                                    autoCapitalize="off"
                                                     value={extendedNodes[0].ok ? extendedNodes[0].text : inputValues[extendedNodes[0].id] ?? ""}
                                                     status={element.failure ? "error" : ""}
                                                 />
@@ -496,6 +499,9 @@ let TypePhase1 = () => {
                                                     onChange={handleInputChange}
                                                     autoFocus={true}
                                                     autoComplete="off"
+                                                    autoCorrect="off"
+                                                    spellCheck={false}
+                                                    autoCapitalize="off"
                                                     value={element.ok ? element.text : inputValues[element.id] ?? ""}
                                                     status={element.failure ? "error" : ""}
                                                 />
@@ -552,6 +558,9 @@ let TypePhase1 = () => {
                                                 onChange={handleInputChange}
                                                 autoFocus={true}
                                                 autoComplete="off"
+                                                autoCorrect="off"
+                                                spellCheck={false}
+                                                autoCapitalize="off"
                                                 value={element.ok ? t(element.text) : inputValues[element.id] ?? ""}
                                                 status={element.failure ? "error" : ""}
                                             />
@@ -609,6 +618,9 @@ let TypePhase1 = () => {
                                                 onChange={handleInputChange}
                                                 autoFocus={true}
                                                 autoComplete="off"
+                                                autoCorrect="off"
+                                                spellCheck={false}
+                                                autoCapitalize="off"
                                                 value={element.ok ? t(element.text) : inputValues[element.id] ?? ""}
                                                 status={element.failure ? "error" : ""}
                                             />
@@ -665,6 +677,9 @@ let TypePhase1 = () => {
                                                 onChange={handleInputChange}
                                                 autoFocus={true}
                                                 autoComplete="off"
+                                                autoCorrect="off"
+                                                spellCheck={false}
+                                                autoCapitalize="off"
                                                 value={element.ok ? t(element.text) : inputValues[element.id] ?? ""}
                                                 status={element.failure ? "error" : ""}
                                             />

@@ -5,6 +5,63 @@ import {useTranslation} from "react-i18next";
 import {Link, useNavigate} from "react-router-dom";
 import TeacherBreadcrumb from "./BreadcrumbComponent";
 
+const surveyQuestionDefinitions = {
+    A: [
+        ["general", 3],
+        ["speech", 3],
+        ["memory", 3],
+        ["attention", 3],
+        ["motricity", 3],
+        ["emotion", 3],
+        ["reading", 3],
+        ["writing", 3]
+    ],
+    B: [
+        ["reading", 3],
+        ["writing", 3],
+        ["general", 3],
+        ["speech", 3],
+        ["memory", 3],
+        ["attention", 3],
+        ["coordination", 3],
+        ["emotion", 3]
+    ]
+};
+
+const getSurveyQuestionColumns = t => {
+    const columns = {};
+
+    Object.entries(surveyQuestionDefinitions).forEach(([surveyCode, categories]) => {
+        categories.forEach(([category, count]) => {
+            for (let index = 1; index <= count; index++) {
+                const questionId = `${category}_${index}`;
+                const label = t(`survey${surveyCode}.questions.${category}.${questionId}`);
+                columns[`${surveyCode} - ${label}`] = {
+                    surveyCode,
+                    questionId
+                };
+            }
+        });
+    });
+
+    return columns;
+};
+
+const getSurveyResponseLabel = (value, t) => {
+    if (value === null || value === undefined || value === "") return "";
+
+    const labels = {
+        "-1": t("surveyA.options.unknown"),
+        "0": t("surveyA.options.never"),
+        "1": t("surveyA.options.almostNever"),
+        "2": t("surveyA.options.fewTimes"),
+        "3": t("surveyA.options.sometimes"),
+        "4": t("surveyA.options.often")
+    };
+
+    return labels[String(value)] ?? String(value);
+};
+
 let ClassroomsList = (props) => {
 
     let {isMobile} = props;
@@ -57,24 +114,39 @@ let ClassroomsList = (props) => {
 
             const {result} = await response.json();
 
-            const formattedData = result.map(row => ({
-                "Aula": row.classroomName,
-                "Nombre de usuario": row.username,
-                "Edad": row.age,
-                "Nivel socioeconómico": row.socioEconomicLevel,
-                "Origen nacional": row.nationalOrigin,
-                "Riesgo lectura": row.learningReadingRisk,
-                "Riesgo escritura": row.learningWritingRisk,
-                "Necesidades específicas de apoyo": row.specificSupportNeeds,
-                "Otras necesidades específicas": row.otherSpecificSupportNeeds,
-                "Antecedentes familiares": row.familyBackground,
-                "Dificultades diagnosticadas": row.learningDiagnosedDifficulties,
-                "Apoyo educativo": row.educationalSupport,
-                "Otro apoyo": row.otherEducationalSupport,
-                "Primeras palabras": row.firstWords,
-                "Puntuación encuesta": row.score,
-                "Código encuesta": row.surveyCode,
-            }));
+            const surveyQuestionColumns = getSurveyQuestionColumns(t);
+            const formattedData = result.map(row => {
+                const formattedRow = {
+                    "Aula": row.classroomName,
+                    "ID alumno": row.studentId,
+                    "Nombre de usuario": row.username,
+                    "Edad": row.age,
+                    "Nivel socioeconómico": row.socioEconomicLevel,
+                    "Origen nacional": row.nationalOrigin,
+                    "Riesgo lectura": row.learningReadingRisk,
+                    "Riesgo escritura": row.learningWritingRisk,
+                    "Necesidades específicas de apoyo": row.specificSupportNeeds,
+                    "Otras necesidades específicas": row.otherSpecificSupportNeeds,
+                    "Antecedentes familiares": row.familyBackground,
+                    "Dificultades diagnosticadas": row.learningDiagnosedDifficulties,
+                    "Apoyo educativo": row.educationalSupport,
+                    "Otro apoyo": row.otherEducationalSupport,
+                    "Primeras palabras": row.firstWords,
+                    "Puntuación encuesta": row.score ?? "",
+                    "Código encuesta": row.surveyCode ?? (row.age > 5 ? "B" : "A"),
+                    "Fecha encuesta": row.surveyDate ? new Date(row.surveyDate) : "",
+                    "Estado encuesta": row.surveyId ? "Completada" : "No completada"
+                };
+
+                Object.entries(surveyQuestionColumns).forEach(([columnName, question]) => {
+                    formattedRow[columnName] =
+                        row.surveyCode === question.surveyCode
+                            ? getSurveyResponseLabel(row[question.questionId], t)
+                            : "";
+                });
+
+                return formattedRow;
+            });
 
             const {default: ExcelJS} = await import("exceljs");
             // Crear workbook
@@ -93,6 +165,12 @@ let ClassroomsList = (props) => {
 
             // Estilo básico para cabecera (opcional pero recomendable)
             worksheet.getRow(1).font = {bold: true};
+            worksheet.views = [{state: "frozen", ySplit: 1}];
+            worksheet.autoFilter = {
+                from: "A1",
+                to: `${worksheet.getColumn(columns.length).letter}1`
+            };
+            worksheet.getColumn("Fecha encuesta").numFmt = "dd/mm/yyyy hh:mm:ss";
 
             // Generar archivo en navegador
             const buffer = await workbook.xlsx.writeBuffer();
